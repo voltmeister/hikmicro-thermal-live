@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thermal Live für HIKMICRO</title>
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="theme-color" content="#e8590c">
+<script>
+(function(){try{var s=JSON.parse(localStorage.getItem("hmlive.settings")||"{}");var t=s.theme||"system";
+var dark=t==="system"?matchMedia("(prefers-color-scheme: dark)").matches:t==="dark";document.documentElement.dataset.theme=dark?"dark":"light";}catch(e){document.documentElement.dataset.theme="light";}})();
+</script>
+<style>
+:root{--bg:#f4f5f7;--panel:#fff;--panel2:#eef0f3;--text:#1c1f24;--muted:#69707a;--line:#d9dde3;--accent:#e8590c;--danger:#c92a2a;--ok:#2b8a3e;--canvas:#111}
+[data-theme=dark]{--bg:#121417;--panel:#1b1e23;--panel2:#23272d;--text:#e6e8eb;--muted:#9aa1ab;--line:#30353c;--accent:#ff7a2e;--danger:#ff6b6b;--ok:#51cf66;--canvas:#000}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+body{display:flex;flex-direction:column}
+button,select,input,textarea{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 9px}
+button{cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.rec{background:var(--danger);border-color:var(--danger);color:#fff}
+input[type=number]{width:70px}
+.icon{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+kbd{font:11px ui-monospace,Menlo,monospace;border:1px solid currentColor;border-radius:3px;padding:0 4px;opacity:.6;margin-left:4px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:none;border-radius:0;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:none}
+header{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:16px;margin:0 8px 0 0;white-space:nowrap}
+header h1 span{color:var(--accent)}
+header h1 small{font-size:12px;font-weight:500;color:var(--muted);margin-left:4px}
+.grow{flex:1}
+main{flex:1;display:grid;grid-template-columns:1fr 330px;min-height:0}
+#center{display:flex;flex-direction:column;min-width:0;min-height:0}
+#stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;padding:12px;min-height:0;overflow:hidden;background:var(--canvas)}
+#c{display:block}
+#placeholder{color:#aaa;text-align:center;padding:30px;display:flex;flex-direction:column;gap:12px;align-items:center}
+#placeholder b{color:#eee;font-size:18px}
+#statusbar{display:flex;gap:16px;padding:0 12px;background:var(--panel);border-top:1px solid var(--line);height:34px;line-height:34px;align-items:center;overflow:hidden;white-space:nowrap;font-size:13px;flex:none}
+#statusbar .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--muted);margin-right:6px;vertical-align:1px}
+#statusbar .dot.on{background:var(--ok)}
+#statusbar .dot.rec{background:var(--danger);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+#msg{color:var(--ok)}
+aside{background:var(--panel);border-left:1px solid var(--line);overflow:auto;min-height:0}
+.box{padding:10px 12px;border-bottom:1px solid var(--line)}
+.box h3{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+details.box summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;margin:-10px -12px;padding:10px 12px}
+details.box summary::-webkit-details-marker{display:none}
+details.box summary h3{margin:0}
+details.box summary::after{content:"";width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s}
+details.box[open] summary::after{transform:rotate(45deg)}
+details.box[open] summary{margin-bottom:0}
+details.box[open]>summary+*{margin-top:10px}
+details.box summary:hover h3{color:var(--text)}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.row>label:first-child{color:var(--muted);font-size:13px;width:92px}
+.row select{flex:1}
+.hint{font-size:12px;color:var(--muted)}
+textarea{width:100%;resize:vertical;min-height:44px}
+footer{font-size:12px;color:var(--muted);padding:6px 12px;background:var(--panel);border-top:1px solid var(--line);text-align:center}
+footer a{color:var(--muted)}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;max-width:520px;width:92%}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{margin-top:0;font-size:17px}
+dialog .row{justify-content:space-between}
+dialog .row>label:first-child{width:auto}
+/* Ansicht „nur Bild“ (z. B. für OBS-Fensteraufnahme) */
+body.clean header,body.clean aside,body.clean footer,body.clean #statusbar{display:none!important}
+body.clean main{grid-template-columns:1fr}
+body.clean #stage{padding:0;background:#000}
+#cleanHint{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;padding:6px 12px;border-radius:6px;font-size:13px;transition:opacity .6s;pointer-events:none;z-index:9}
+@media (max-width:900px){html,body{height:auto}main{grid-template-columns:1fr;flex:none}aside{border-left:none;overflow:visible}#stage{flex:none;height:75vh}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Thermal <span>Live</span> <small data-i18n="forHik">für HIKMICRO</small></h1>
+  <button id="btnStart" class="primary" data-i18n="start">Kamera starten</button>
+  <div class="seg">
+    <button id="btnSnap" disabled><span data-i18n="snap">Schnappschuss</span><kbd>S</kbd></button>
+    <button id="btnRec" disabled><span data-i18n="rec">Aufnahme</span><kbd data-i18n="spaceKey">Leertaste</kbd></button>
+  </div>
+  <div class="seg">
+    <button id="btnFs" disabled><span data-i18n="fullscreen">Vollbild</span><kbd>F</kbd></button>
+    <button id="btnClean" disabled data-i18n-title="cleanT"><span data-i18n="clean">Bildansicht</span><kbd>B</kbd></button>
+  </div>
+  <div class="grow"></div>
+  <button id="btnSettings" data-i18n-title="settings" title="Einstellungen"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
+
+<main>
+  <section id="center">
+    <div id="stage">
+      <div id="placeholder">
+        <b data-i18n="phTitle">Kamera verbinden</b>
+        <span id="phMsg" hidden style="font-weight:600;max-width:520px"></span>
+        <span data-i18n="phSteps">1. Kamera per USB anschließen · 2. an der Kamera „USB Cast Screen“ wählen · 3. „Kamera starten“</span>
+      </div>
+      <canvas id="c" hidden></canvas>
+    </div>
+    <div id="statusbar"><span><span class="dot" id="dot"></span><span id="status" data-i18n="notConnected">Nicht verbunden</span></span><span id="recTime"></span><span id="msg"></span></div>
+  </section>
+
+  <aside>
+    <details class="box" data-sec="image">
+      <summary><h3 data-i18n="image">Bild</h3></summary>
+      <div class="row"><label data-i18n="rotation">Drehung</label><select id="rot"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></div>
+      <div class="row"><label data-i18n="mirror">Spiegeln</label><select id="mir"><option value="0" data-i18n="mirNone">nein</option><option value="h" data-i18n="mirH">horizontal</option><option value="v" data-i18n="mirV">vertikal</option></select></div>
+      <div class="row"><label></label><label><input type="checkbox" id="fix"> <span data-i18n="fix">Block-Korrektur</span></label></div>
+      <div class="row"><label></label><label><input type="checkbox" id="smooth"> <span data-i18n="smooth">Glätten</span></label></div>
+      <div class="hint" data-i18n="fixHint">Manche HIKMICRO-Kameras (z. B. B10) senden ihr Hochkant-Display in vertauschten 16×16-Blöcken. Die Korrektur sortiert sie zurück. Sieht das Bild ohne Korrektur richtig aus, ausschalten.</div>
+    </details>
+    <details class="box" data-sec="overlay">
+      <summary><h3 data-i18n="overlay">Einblendung</h3></summary>
+      <div class="row"><label></label><label><input type="checkbox" id="ov"> <span data-i18n="ovOn">Datum, Uhrzeit und Notiz unter dem Bild</span></label></div>
+      <textarea id="note" maxlength="90" rows="2" data-i18n-ph="notePh" placeholder="Notiz, z. B. Prüfling / Messpunkt"></textarea>
+      <div class="hint" id="noteCnt" style="text-align:right"></div>
+      <div class="hint" data-i18n="ovHint">Max. zwei Zeilen im Bild. Erscheint in Schnappschüssen, Videos und Zeitraffer.</div>
+    </details>
+    <details class="box" data-sec="interval">
+      <summary><h3 data-i18n="interval">Intervall / Zeitraffer</h3></summary>
+      <div class="row"><label data-i18n="every">alle</label><input type="number" id="ivs" min="1" step="1"> <span data-i18n="seconds">Sekunden</span></div>
+      <div class="row"><label></label><label><input type="checkbox" id="ivsave"> <span data-i18n="ivSave">Einzelbilder speichern</span></label></div>
+      <div class="row"><label></label><button id="btnIv" disabled data-i18n="ivStart">Intervall starten</button></div>
+      <div class="row"><label data-i18n="frames">Bilder</label><span id="ivInfo">0</span></div>
+      <div class="row"><label data-i18n="tlFps">Zeitraffer</label><select id="tlfps"><option value="10">10 fps</option><option value="25">25 fps</option><option value="50">50 fps</option></select></div>
+      <div class="row"><label></label><button id="btnTl" disabled data-i18n="tlMake">Video erstellen</button><button id="btnTlClr" disabled data-i18n="tlClear">Verwerfen</button></div>
+    </details>
+    <details class="box" data-sec="saving">
+      <summary><h3 data-i18n="saving">Speichern</h3></summary>
+      <div class="row"><label data-i18n="folder">Ordner</label><button id="btnDir" data-i18n="chooseFolder">Ordner wählen</button></div>
+      <div class="hint" id="dirInfo" data-i18n="dirHint">Ohne gewählten Ordner landen Dateien im Download-Ordner.</div>
+      <div class="hint" style="margin-top:8px" data-i18n="noRaw">Schnappschüsse und Videos zeigen nur das Kameradisplay – ohne Temperaturdaten. Für Auswertungen die Fotos der Kamera verwenden, z. B. mit dem Thermal Analyzer.</div>
+    </details>
+  </aside>
+</main>
+
+<footer id="footer"></footer>
+<div id="cleanHint" hidden></div>
+
+<dialog id="dlg">
+  <h2 data-i18n="settings">Einstellungen</h2>
+  <div class="row"><label data-i18n="language">Sprache</label>
+    <select id="setLang" style="flex:none"><option value="auto" data-i18n="auto">Automatisch</option><option value="de">Deutsch</option><option value="en">English</option></select></div>
+
+  <div class="row"><label data-i18n="camera" data-i18n-title="camT" style="cursor:help;text-decoration:underline dotted">Kamera</label><select id="cam" style="flex:none;max-width:60%"><option value="" data-i18n="camAuto">HIKMICRO-Kamera automatisch suchen</option></select></div>
+  <div class="row"><label data-i18n="appearance">Erscheinungsbild</label>
+    <select id="setTheme" style="flex:none"><option value="system" data-i18n="themeSystem">System</option><option value="light" data-i18n="themeLight">Hell</option><option value="dark" data-i18n="themeDark">Dunkel</option></select></div>
+  <h3 style="font-size:13px;margin:16px 0 4px" data-i18n="privacy">Datenschutz</h3>
+  <p class="hint" data-i18n="privacyText">Das Kamerabild wird ausschließlich lokal in deinem Browser verarbeitet und nirgendwohin übertragen. Gespeichert werden nur Einstellungen im Browser (localStorage).</p>
+  <h3 style="font-size:13px;margin:16px 0 4px" data-i18n="aboutLive">Über das Livebild</h3>
+  <p class="hint" data-i18n="aboutLiveText">Die Kamera überträgt per USB nur ihr Display als komprimiertes Video (z. B. 240×320). Es enthält keine Temperaturdaten – für Auswertungen die Fotos der Kamera verwenden.</p>
+  <div class="row" style="justify-content:flex-end"><button id="btnClose" data-i18n="close">Schließen</button></div>
+</dialog>
+
+<video id="v" autoplay playsinline muted style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none"></video>
+
+<script>
+"use strict";
+const VERSION="1.0.0";
+const $=id=>document.getElementById(id);
+
+/* ================= i18n ================= */
+const I18N={
+de:{start:"Kamera starten",stop:"Kamera stoppen",snap:"Schnappschuss",rec:"Aufnahme",recStop:"Stopp",fullscreen:"Vollbild",clean:"Bildansicht",cleanT:"Blendet alle Bedienelemente aus und zeigt nur das Livebild – z. B. für Bildschirmaufnahmen oder Präsentationen.",spaceKey:"Leertaste",
+phTitle:"Kamera verbinden",phSteps:"1. Kamera per USB anschließen · 2. an der Kamera „USB Cast Screen“ wählen · 3. „Kamera starten“",notConnected:"Nicht verbunden",connecting:"Verbinde …",
+image:"Bild",camera:"Kamera",camAuto:"HIKMICRO-Kamera automatisch suchen",camT:"Sucht unter allen angeschlossenen Kameras die HIKMICRO-Kamera (USB-Kennung 2bdf). Nur ändern, wenn eine andere Kamera genutzt werden soll.",forHik:"für HIKMICRO",rotation:"Drehung",mirror:"Spiegeln",mirNone:"nein",mirH:"horizontal",mirV:"vertikal",fix:"Block-Korrektur",smooth:"Glätten",
+fixHint:"Manche HIKMICRO-Kameras (z. B. B10) senden ihr Hochkant-Display in vertauschten 16×16-Blöcken. Die Korrektur sortiert sie zurück. Sieht das Bild ohne Korrektur richtig aus, ausschalten.",
+overlay:"Einblendung",ovOn:"Datum, Uhrzeit und Notiz unter dem Bild",notePh:"Notiz, z. B. Prüfling / Messpunkt",noteLeft:"Zeichen frei",noteCut:"Zu lang für zwei Zeilen – wird im Bild gekürzt (…)",ovHint:"Max. zwei Zeilen im Bild. Erscheint in Schnappschüssen, Videos und Zeitraffer.",
+interval:"Intervall / Zeitraffer",every:"alle",seconds:"Sekunden",ivSave:"Einzelbilder speichern",ivStart:"Intervall starten",ivStop:"Intervall stoppen",frames:"Bilder",tlFps:"Zeitraffer",tlMake:"Video erstellen",tlClear:"Verwerfen",tlBusy:"Erstelle …",
+saving:"Speichern",noRaw:"Schnappschüsse und Videos zeigen nur das Kameradisplay – ohne Temperaturdaten. Für Auswertungen die Fotos der Kamera verwenden, z. B. mit dem Thermal Analyzer.",folder:"Ordner",chooseFolder:"Ordner wählen",dirHint:"Ohne gewählten Ordner landen Dateien im Download-Ordner.",dirSet:"Speichert in: ",noDirApi:"Dieser Browser kann keinen Ordner wählen – Dateien landen im Download-Ordner.",
+settings:"Einstellungen",language:"Sprache",auto:"Automatisch",appearance:"Erscheinungsbild",themeSystem:"System",themeLight:"Hell",themeDark:"Dunkel",
+privacy:"Datenschutz",privacyText:"Das Kamerabild wird ausschließlich lokal in deinem Browser verarbeitet und nirgendwohin übertragen. Gespeichert werden nur Einstellungen im Browser (localStorage).",
+aboutLive:"Über das Livebild",aboutLiveText:"Die Kamera überträgt per USB nur ihr Display als komprimiertes Video (z. B. 240×320). Es enthält keine Temperaturdaten – für Auswertungen die Fotos der Kamera verwenden.",close:"Schließen",
+saved:"Gespeichert: ",downloaded:"Heruntergeladen: ",cleanExit:"Esc oder B: Bedienelemente wieder einblenden",
+errNoCam:"Keine Kamera gefunden. Ist die Kamera angeschlossen und „USB Cast Screen“ gewählt?",errDenied:"Kamerazugriff wurde nicht erlaubt.",errFormat:"Die Kamera liefert kein passendes Bild. Ist wirklich die HIKMICRO-Kamera ausgewählt?",errOther:"Fehler: ",
+notHik:"Hinweis: Gewählte Kamera ist vermutlich keine HIKMICRO-Kamera.",lost:"Verbindung zur Kamera verloren – wird wiederhergestellt, sobald sie wieder da ist.",
+ivConfirm:"Kein Speicherordner gewählt – jedes Einzelbild wird einzeln heruntergeladen (Chrome fragt evtl. nach Erlaubnis für mehrere Downloads). Fortfahren?",
+license:"Open Source (MIT-Lizenz)",unofficial:"Inoffizielles Tool – nicht mit HIKMICRO verbunden.",unsupported:"Dieser Browser unterstützt keinen Kamerazugriff. Bitte Chrome, Edge oder Safari verwenden.",needHttps:"Kamerazugriff ist nur über https:// oder als lokale Datei möglich."},
+en:{start:"Start camera",stop:"Stop camera",snap:"Snapshot",rec:"Record",recStop:"Stop",fullscreen:"Fullscreen",clean:"Image view",cleanT:"Hides all controls and shows only the live image – e.g. for screen recordings or presentations.",spaceKey:"Space",
+phTitle:"Connect camera",phSteps:"1. Connect the camera via USB · 2. select “USB Cast Screen” on the camera · 3. “Start camera”",notConnected:"Not connected",connecting:"Connecting …",
+image:"Image",camera:"Camera",camAuto:"find HIKMICRO camera automatically",camT:"Picks the HIKMICRO camera (USB ID 2bdf) among all connected cameras. Only change if another camera should be used.",forHik:"for HIKMICRO",rotation:"Rotation",mirror:"Mirror",mirNone:"no",mirH:"horizontal",mirV:"vertical",fix:"Block correction",smooth:"Smooth",
+fixHint:"Some HIKMICRO cameras (e.g. B10) send their portrait display in shuffled 16×16 blocks. The correction puts them back in order. If the image looks right without it, turn it off.",
+overlay:"Overlay",ovOn:"Date, time and note below the image",notePh:"Note, e.g. device under test / spot",noteLeft:"characters left",noteCut:"Too long for two lines – will be shortened in the image (…)",ovHint:"Max. two lines in the image. Appears in snapshots, videos and time-lapse.",
+interval:"Interval / time-lapse",every:"every",seconds:"seconds",ivSave:"Save single frames",ivStart:"Start interval",ivStop:"Stop interval",frames:"Frames",tlFps:"Time-lapse",tlMake:"Create video",tlClear:"Discard",tlBusy:"Creating …",
+saving:"Saving",noRaw:"Snapshots and videos only show the camera display – without temperature data. For analysis use the camera's photos, e.g. with the Thermal Analyzer.",folder:"Folder",chooseFolder:"Choose folder",dirHint:"Without a chosen folder, files go to the Downloads folder.",dirSet:"Saving to: ",noDirApi:"This browser cannot choose a folder – files go to the Downloads folder.",
+settings:"Settings",language:"Language",auto:"Automatic",appearance:"Appearance",themeSystem:"System",themeLight:"Light",themeDark:"Dark",
+privacy:"Privacy",privacyText:"The camera image is processed only locally in your browser and is not transmitted anywhere. Only settings are stored in the browser (localStorage).",
+aboutLive:"About the live image",aboutLiveText:"Via USB the camera only transmits its display as compressed video (e.g. 240×320). It contains no temperature data – use the camera's photos for analysis.",close:"Close",
+saved:"Saved: ",downloaded:"Downloaded: ",cleanExit:"Esc or B: show controls again",
+errNoCam:"No camera found. Is the camera connected and “USB Cast Screen” selected?",errDenied:"Camera access was not allowed.",errFormat:"The camera does not deliver a suitable image. Is the HIKMICRO camera really selected?",errOther:"Error: ",
+notHik:"Note: the selected camera is probably not a HIKMICRO camera.",lost:"Connection to the camera lost – will reconnect as soon as it is back.",
+ivConfirm:"No save folder chosen – each frame is downloaded separately (Chrome may ask to allow multiple downloads). Continue?",
+license:"Open source (MIT license)",unofficial:"Unofficial tool – not affiliated with HIKMICRO.",unsupported:"This browser does not support camera access. Please use Chrome, Edge or Safari.",needHttps:"Camera access only works via https:// or as a local file."}
+};
+const DEF={sec:{image:true,overlay:true,interval:false,saving:false},lang:"auto",num:"auto",theme:"system",rot:"0",mir:"0",fix:true,smooth:true,ov:true,note:"",ivs:5,ivsave:true,tlfps:"25",cam:""};
+let settings={...DEF};
+try{Object.assign(settings,JSON.parse(localStorage.getItem("hmlive.settings")||"{}"));}catch(e){}
+function save(){try{localStorage.setItem("hmlive.settings",JSON.stringify(settings));}catch(e){}}
+function lang(){return settings.lang!=="auto"?settings.lang:((navigator.language||"en").toLowerCase().startsWith("de")?"de":"en");}
+function t(k){return (I18N[lang()]||I18N.en)[k]??I18N.en[k]??k;}
+function applyI18n(){
+  document.documentElement.lang=lang();
+  document.querySelectorAll("[data-i18n]").forEach(e=>e.textContent=t(e.dataset.i18n));
+  document.querySelectorAll("[data-i18n-title]").forEach(e=>e.title=t(e.dataset.i18nTitle));
+  document.querySelectorAll("[data-i18n-ph]").forEach(e=>e.placeholder=t(e.dataset.i18nPh));
+  $("footer").innerHTML=`Thermal Live v${VERSION} · <a href="https://github.com/voltmeister/hikmicro-thermal-live" target="_blank" rel="noopener">GitHub</a> · ${t("license")} · © 2026 Daniel Ettenhuber (<a href="https://voltmeister.de/" target="_blank" rel="noopener">voltmeister.de</a>) · ${t("unofficial")}`;
+  updateButtons();updateIv();updateDir();if($("noteCnt"))updCnt();renderStatus();renderPh();$("msg").textContent="";
+  if(rec&&rec.state==="recording")$("btnRec").firstChild.textContent=t("recStop");
+  if(typeof listCams==="function"&&running)listCams();
+}
+function applyTheme(){const th=settings.theme;const dark=th==="system"?matchMedia("(prefers-color-scheme: dark)").matches:th==="dark";document.documentElement.dataset.theme=dark?"dark":"light";}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(settings.theme==="system")applyTheme();});
+
+/* ================= Hilfen ================= */
+const pad=n=>String(n).padStart(2,"0");
+function stamp(d=new Date()){return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}`;}
+function nowText(d=new Date()){return d.toLocaleString(lang(),{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"});}
+function slug(){const s=settings.note.trim().split("\n")[0].replace(/[^\wäöüÄÖÜß\- ]+/g,"").replace(/\s+/g,"-").slice(0,40);return s?"_"+s:"";}
+function flash(txt){$("msg").textContent=txt;clearTimeout(flash.t);flash.t=setTimeout(()=>$("msg").textContent="",5000);}
+let statusKey="notConnected",statusState="",phKey=null,phExtra="",phWarn=false;
+function runningText(){const tr=stream?.getVideoTracks()[0];if(!tr)return "";const st=tr.getSettings();return `${tr.label||t("camera")} · ${st.width}×${st.height} · ${Math.round(st.frameRate||0)} fps`;}
+function setStatus(key,state){statusKey=key;statusState=state||"";renderStatus();}
+function renderStatus(){$("status").textContent=statusKey==="#running"?runningText():t(statusKey);if(!(rec&&rec.state==="recording"))$("dot").className="dot"+(statusState?" "+statusState:"");}
+function showPh(key,warn,extra){phKey=key||null;phWarn=!!warn;phExtra=extra||"";renderPh();}
+function renderPh(){const ph=$("phMsg");if(!ph)return;ph.textContent=phKey?t(phKey)+phExtra:"";ph.hidden=!phKey;ph.style.color=phWarn?"#ff8a8a":"";}
+
+let dirHandle=null;
+async function saveBlob(blob,name){
+  if(dirHandle){try{const fh=await dirHandle.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(blob);await w.close();flash(t("saved")+name);return;}catch(e){}}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);flash(t("downloaded")+name);
+}
+
+/* ================= Kamera ================= */
+let stream=null,running=false;
+const isHik=label=>/2bdf|uvc camera|hikcam|hikmicro/i.test(label||"");
+const CONS={width:{exact:320},height:{exact:240}};
+// Bevorzugt 320×240 (B10 liefert nur so ein Bild). Kann eine Kamera das nicht, ihre Standardauflösung nehmen.
+async function gum(dev){
+  const base=dev?{deviceId:{exact:dev}}:{};
+  try{return await navigator.mediaDevices.getUserMedia({video:{...base,...CONS}});}
+  catch(e){if(e.name!=="OverconstrainedError")throw e;return await navigator.mediaDevices.getUserMedia({video:Object.keys(base).length?base:true});}
+}
+
+async function listCams(){
+  const cams=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput"&&d.deviceId);
+  const s=$("cam");s.innerHTML=`<option value="" data-i18n="camAuto">${t("camAuto")}</option>`;
+  cams.forEach((c,i)=>{const o=document.createElement("option");o.value=c.deviceId;o.textContent=c.label||(t("camera")+" "+(i+1));s.appendChild(o);});
+  s.value=cams.some(c=>c.deviceId===settings.cam)?settings.cam:"";
+  return cams;
+}
+function stopStream(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}}
+
+async function start(){if(starting)return;starting=true;try{await startInner();}finally{starting=false;}}
+async function startInner(){
+  if(!navigator.mediaDevices?.getUserMedia){showPh(isSecureContext?"unsupported":"needHttps",true);return;}
+  setStatus("connecting");
+  let first=null;
+  try{
+    // 1) EINE Anfrage: gewählte oder zuletzt genutzte Kamera, sonst Standardkamera – immer mit 320×240
+    const want=settings.cam;
+    try{first=await gum(want);}
+    catch(e){if(want&&(e.name==="OverconstrainedError"||e.name==="NotFoundError"))first=await gum("");else throw e;}
+    let s=first;
+    // 2) Automatik: ist es keine HIKMICRO-Kamera, auf diese umschalten – solange der erste Stream noch offen ist (keine zweite Abfrage)
+    if(!want&&!isHik(first.getVideoTracks()[0].label)){
+      const cams=await listCams();const b=cams.find(c=>isHik(c.label));
+      if(b){try{s=await gum(b.deviceId);first.getTracks().forEach(x=>x.stop());}catch(e){s=first;}}
+    }
+    stopStream();stream=s;first=null;
+    const v=$("v");v.srcObject=stream;await v.play().catch(()=>{});
+    const tr=stream.getVideoTracks()[0];
+    tr.addEventListener("ended",onLost);
+    await listCams();
+    running=true;showPh(null);$("placeholder").hidden=true;$("c").hidden=false;
+    const st=tr.getSettings();
+    setStatus("#running","on");
+    if(!isHik(tr.label))flash(t("notHik"));
+  }catch(e){
+    if(first)first.getTracks().forEach(x=>x.stop());
+    running=false;
+    const k=e.name==="NotAllowedError"?"errDenied":e.name==="NotFoundError"?"errNoCam":e.name==="OverconstrainedError"?"errFormat":"errOther";
+    setStatus("notConnected");showPh(k,true,k==="errOther"?e.name:"");
+  }
+  updateButtons();
+}
+function stop(){if(rec&&rec.state==="recording")rec.stop();if(ivTimer)toggleIv();stopStream();running=false;$("c").hidden=true;$("placeholder").hidden=false;setStatus("notConnected");updateButtons();}
+function onLost(){if(!running)return;running=false;stopStream();$("c").hidden=true;$("placeholder").hidden=false;showPh("lost",true);setStatus("lost");updateButtons();}
+navigator.mediaDevices?.addEventListener?.("devicechange",async()=>{
+  if(!running&&statusKey==="lost")start();
+});
+let starting=false;
+$("btnStart").onclick=()=>{if(starting)return;running?stop():start();};
+$("cam").onchange=e=>{settings.cam=e.target.value;save();if(running)start();};
+
+function updateButtons(){
+  $("btnStart").textContent=t(running?"stop":"start");$("btnStart").classList.toggle("primary",!running);
+  ["btnSnap","btnRec","btnFs","btnClean","btnIv"].forEach(id=>$(id).disabled=!running);
+}
+
+/* ================= Bildaufbereitung ================= */
+const B=16,raw=document.createElement("canvas");raw.width=320;raw.height=240;
+const rx=raw.getContext("2d",{willReadFrequently:true});rx.imageSmoothingEnabled=false;
+const fixC=document.createElement("canvas");fixC.width=240;fixC.height=320;
+const fx=fixC.getContext("2d"),out=fx.createImageData(240,320);
+const S=3,BAND=112;let noteCut=false;
+function render(){
+  const v=$("v"),c=$("c"),x=c.getContext("2d");
+  let src=v,vw=v.videoWidth,vh=v.videoHeight;
+  if(running&&vw){
+    if(vw===320&&vh===240&&settings.fix){
+      rx.drawImage(v,0,0);const d=rx.getImageData(0,0,320,240).data,o=out.data;
+      for(let i=0;i<300;i++){const sx=(i%20)*B,sy=((i/20)|0)*B,tx=(i%15)*B,ty=((i/15)|0)*B;
+        for(let r=0;r<B;r++){const si=((sy+r)*320+sx)*4,ti=((ty+r)*240+tx)*4;o.set(d.subarray(si,si+B*4),ti);}}
+      fx.putImageData(out,0,0);src=fixC;vw=240;vh=320;
+    }
+    const rot=+settings.rot,m=settings.mir,side=rot%180!==0,band=settings.ov?BAND:0;
+    const IW=(side?vh:vw)*S,IH=(side?vw:vh)*S;
+    if(c.width!==IW||c.height!==IH+band){c.width=IW;c.height=IH+band;fit();}
+    x.setTransform(1,0,0,1,0,0);x.imageSmoothingEnabled=settings.smooth;x.imageSmoothingQuality="high";
+    x.translate(IW/2,IH/2);x.rotate(rot*Math.PI/180);x.scale(m==="h"?-1:1,m==="v"?-1:1);
+    x.drawImage(src,-vw*S/2,-vh*S/2,vw*S,vh*S);x.setTransform(1,0,0,1,0,0);
+    if(band){
+      x.fillStyle="#111";x.fillRect(0,IH,IW,band);const fs=Math.round(IW*0.04);
+      x.textBaseline="middle";x.fillStyle="#fff";x.font=`600 ${fs}px system-ui,sans-serif`;x.fillText(nowText(),fs*.6,IH+band*.22);
+      x.fillStyle="#ffd34d";x.font=`${fs}px system-ui,sans-serif`;
+      const nl=wrapNote(x,settings.note,IW-fs*1.2,2);if(nl.cut!==noteCut){noteCut=nl.cut;updCnt();}nl.forEach((ln,i)=>x.fillText(ln,fs*.6,IH+band*(.52+i*.28)));
+    }
+  }
+  requestAnimationFrame(render);
+}
+// Notiz auf max. Zeilen umbrechen; was nicht passt, wird mit … gekürzt
+function wrapNote(x,txt,w,maxL){
+  const words=String(txt||"").replace(/\s+/g," ").trim().split(" ").filter(Boolean);if(!words.length)return ["—"];
+  const lines=[];let cur="";
+  for(const wd of words){const tryL=cur?cur+" "+wd:wd;
+    if(x.measureText(tryL).width<=w){cur=tryL;continue;}
+    if(cur)lines.push(cur);cur=wd;
+    while(x.measureText(cur).width>w){let k=cur.length;while(k>1&&x.measureText(cur.slice(0,k)).width>w)k--;lines.push(cur.slice(0,k));cur=cur.slice(k);}
+  }
+  if(cur)lines.push(cur);
+  if(lines.length>maxL){const l=lines.slice(0,maxL);let last=l[maxL-1];while(last&&x.measureText(last+"…").width>w)last=last.slice(0,-1);l[maxL-1]=last+"…";l.cut=true;return l;}
+  lines.cut=false;return lines;
+}
+function fit(){const c=$("c"),st=$("stage");if(!c.width)return;const pad=document.body.classList.contains("clean")?0:24;
+  const k=Math.min((st.clientWidth-pad)/c.width,(st.clientHeight-pad)/c.height);c.style.width=c.width*k+"px";c.style.height=c.height*k+"px";}
+addEventListener("resize",fit);document.addEventListener("fullscreenchange",()=>setTimeout(fit,50));
+
+/* ================= Schnappschuss & Aufnahme ================= */
+function snapshot(){if(!running)return;$("c").toBlob(b=>saveBlob(b,`waermebild_${stamp()}${slug()}.png`),"image/png");}
+function pickMime(){return ["video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9","video/webm"].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||"";}
+let rec=null,recStart=0,recTimer=null;
+function toggleRec(){
+  if(rec&&rec.state==="recording"){rec.stop();return;}
+  if(!running)return;
+  const mime=pickMime(),chunks=[],name=`waermebild_${stamp()}${slug()}`;
+  rec=new MediaRecorder($("c").captureStream(30),mime?{mimeType:mime,videoBitsPerSecond:6e6}:{});
+  rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  rec.onstop=()=>{const ext=(rec.mimeType||"").includes("mp4")?"mp4":"webm";saveBlob(new Blob(chunks,{type:rec.mimeType}),`${name}.${ext}`);
+    clearInterval(recTimer);$("recTime").textContent="";$("btnRec").classList.remove("rec");$("btnRec").firstChild.textContent=t("rec");if(running)$("dot").className="dot on";};
+  rec.start(1000);recStart=Date.now();
+  $("btnRec").classList.add("rec");$("btnRec").firstChild.textContent=t("recStop");$("dot").className="dot rec";
+  recTimer=setInterval(()=>{const s=Math.round((Date.now()-recStart)/1000);$("recTime").textContent=`● ${Math.floor(s/60)}:${pad(s%60)}`;},500);
+}
+$("btnSnap").onclick=snapshot;$("btnRec").onclick=toggleRec;
+$("btnFs").onclick=()=>{const s=$("stage");document.fullscreenElement?document.exitFullscreen():(s.requestFullscreen||s.webkitRequestFullscreen).call(s);};
+
+/* ================= Ansicht „Nur Bild“ ================= */
+function setClean(on){
+  document.body.classList.toggle("clean",on);fit();
+  const h=$("cleanHint");if(on){h.textContent=t("cleanExit");h.hidden=false;h.style.opacity=1;clearTimeout(setClean.t);setClean.t=setTimeout(()=>h.style.opacity=0,2500);}else h.hidden=true;
+}
+$("btnClean").onclick=()=>setClean(true);
+
+/* ================= Intervall / Zeitraffer ================= */
+let ivTimer=null,frames=[],ivStart=0;
+function ivTick(){if(!running)return;const c=$("c");
+  c.toBlob(b=>{frames.push(b);updateIv();},"image/jpeg",.92);
+  if(settings.ivsave)c.toBlob(b=>saveBlob(b,`intervall_${stamp()}${slug()}.png`),"image/png");}
+function updateIv(){
+  const tsec=ivTimer?Math.round((Date.now()-ivStart)/1000):null;
+  $("ivInfo").textContent=frames.length+(tsec!==null?` · ${Math.floor(tsec/60)}:${pad(tsec%60)}`:"");
+  $("btnIv").textContent=t(ivTimer?"ivStop":"ivStart");$("btnIv").classList.toggle("rec",!!ivTimer);
+  $("btnTl").disabled=frames.length<2||!!ivTimer;$("btnTlClr").disabled=!frames.length||!!ivTimer;
+}
+function toggleIv(){
+  if(ivTimer){clearInterval(ivTimer);ivTimer=null;updateIv();return;}
+  if(settings.ivsave&&!dirHandle&&!confirm(t("ivConfirm")))return;
+  ivStart=Date.now();ivTick();ivTimer=setInterval(()=>{ivTick();updateIv();},Math.max(1,+settings.ivs||5)*1000);updateIv();
+}
+async function makeTimelapse(){
+  if(frames.length<2)return;const fps=+settings.tlfps,first=await createImageBitmap(frames[0]);
+  const c=document.createElement("canvas");c.width=first.width;c.height=first.height;const x=c.getContext("2d");x.drawImage(first,0,0);
+  const mime=pickMime(),ch=[],r=new MediaRecorder(c.captureStream(fps),mime?{mimeType:mime,videoBitsPerSecond:6e6}:{});
+  r.ondataavailable=e=>e.data.size&&ch.push(e.data);const done=new Promise(res=>r.onstop=res);r.start();
+  $("btnTl").disabled=true;
+  for(let i=0;i<frames.length;i++){const b=await createImageBitmap(frames[i]);x.drawImage(b,0,0);b.close();$("btnTl").textContent=`${t("tlBusy")} ${i+1}/${frames.length}`;await new Promise(res=>setTimeout(res,1000/fps));}
+  await new Promise(res=>setTimeout(res,300));r.stop();await done;
+  const ext=(r.mimeType||"").includes("mp4")?"mp4":"webm";await saveBlob(new Blob(ch,{type:r.mimeType}),`zeitraffer_${stamp()}${slug()}.${ext}`);
+  $("btnTl").textContent=t("tlMake");updateIv();
+}
+$("btnIv").onclick=toggleIv;$("btnTl").onclick=makeTimelapse;$("btnTlClr").onclick=()=>{frames=[];updateIv();};
+
+/* ================= Speicherordner ================= */
+function updateDir(){$("dirInfo").textContent=dirHandle?t("dirSet")+dirHandle.name:t("dirHint");$("btnDir").textContent=dirHandle?dirHandle.name:t("chooseFolder");}
+$("btnDir").onclick=async()=>{if(!window.showDirectoryPicker){alert(t("noDirApi"));return;}try{dirHandle=await showDirectoryPicker({mode:"readwrite"});updateDir();}catch(e){}};
+
+/* ================= Einstellungen binden ================= */
+function bind(id,key,type){const el=$(id);
+  if(type==="check"){el.checked=!!settings[key];el.onchange=()=>{settings[key]=el.checked;save();};}
+  else{el.value=settings[key];el.oninput=el.onchange=()=>{settings[key]=type==="num"?parseFloat(el.value):el.value;save();};}}
+bind("rot","rot");bind("mir","mir");bind("fix","fix","check");bind("smooth","smooth","check");bind("ov","ov","check");bind("note","note");
+function updCnt(){const el=$("noteCnt");if(noteCut){el.textContent=t("noteCut");el.style.color="var(--danger)";}else{el.textContent=`${90-$("note").value.length} ${t("noteLeft")}`;el.style.color="";}}
+$("note").addEventListener("input",updCnt);
+bind("ivs","ivs","num");bind("ivsave","ivsave","check");bind("tlfps","tlfps");
+$("btnSettings").onclick=()=>{$("setLang").value=settings.lang;$("setTheme").value=settings.theme;$("dlg").showModal();};
+$("btnClose").onclick=()=>$("dlg").close();
+$("setLang").onchange=e=>{settings.lang=e.target.value;save();applyI18n();};
+$("setTheme").onchange=e=>{settings.theme=e.target.value;save();applyTheme();};
+
+/* ================= Einklappbare Bereiche ================= */
+document.querySelectorAll("details[data-sec]").forEach(d=>{const k=d.dataset.sec;d.open=(settings.sec||DEF.sec)[k]??true;
+  d.addEventListener("toggle",()=>{settings.sec={...(settings.sec||DEF.sec),[k]:d.open};save();});});
+
+/* ================= Tastatur ================= */
+addEventListener("keydown",e=>{
+  const tag=e.target.tagName;if(tag==="TEXTAREA"||tag==="SELECT"||(tag==="INPUT"&&e.target.type!=="checkbox")||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key==="Escape"&&document.body.classList.contains("clean")){setClean(false);return;}
+  if(!running)return;
+  if(e.code==="Space"){e.preventDefault();toggleRec();}
+  else if(e.key==="s"||e.key==="S")snapshot();
+  else if(e.key==="f"||e.key==="F")$("btnFs").click();
+  else if(e.key==="b"||e.key==="B")setClean(!document.body.classList.contains("clean"));
+});
+
+/* ================= Start ================= */
+applyI18n();render();
+if(!navigator.mediaDevices?.getUserMedia){showPh(isSecureContext?"unsupported":"needHttps",true);$("btnStart").disabled=true;}
+// Wenn die Freigabe schon besteht (z. B. über https), direkt starten – sonst auf Klick warten
+(async()=>{try{const p=await navigator.permissions?.query({name:"camera"});if(p&&p.state==="granted")start();}catch(e){}})();
+</script>
+<script>
+// Installierbare App (PWA): nur über https, nicht als lokale Datei
+if (window.isSecureContext && location.protocol !== "file:" && "serviceWorker" in navigator) {
+  const m = document.createElement("link"); m.rel = "manifest"; m.href = "manifest.webmanifest"; document.head.appendChild(m);
+  const a = document.createElement("link"); a.rel = "apple-touch-icon"; a.href = "icons/icon-192.png"; document.head.appendChild(a);
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+</script>
+</body>
+</html>
